@@ -102,6 +102,14 @@ export default function AccountScreen() {
                 </View>
                 <Ionicons name="chevron-forward" size={20} color="#bbb" />
               </TouchableOpacity>
+              {/* Change Password */}
+              <TouchableOpacity style={styles.optionCard} onPress={() => router.push('/setpassword')}>
+                <View style={styles.optionRow}>
+                  <Ionicons name="key" size={22} color="#0F7C6D" style={styles.optionIcon} />
+                  <Text style={styles.optionText}>Change Password</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#bbb" />
+              </TouchableOpacity>
               {/* Log Out */}
               <TouchableOpacity style={styles.optionCard} onPress={handleLogout}>
                 <View style={styles.optionRow}>

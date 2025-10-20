@@ -10,6 +10,8 @@ export type GolfCourse = {
   description: string;
   facilities: { icon: string; label: string }[];
   images: string[];
+  openTime: string;
+  closeTime: string;
 };
 
 export const GOLF_COURSES: GolfCourse[] = [
@@ -33,6 +35,8 @@ export const GOLF_COURSES: GolfCourse[] = [
       require('../assets/images/rcgl.webp'),
       require('../assets/images/rcgl.webp'),
     ],
+    openTime: '06:00',
+    closeTime: '18:00',
   },
   {
     id: 'victoria-kandy',
@@ -54,6 +58,8 @@ export const GOLF_COURSES: GolfCourse[] = [
       require('../assets/images/victoria.jpeg'),
       require('../assets/images/victoria.jpeg'),
     ],
+    openTime: '06:30',
+    closeTime: '18:30',
   },
   {
     id: 'nuwara-eliya',
@@ -64,7 +70,7 @@ export const GOLF_COURSES: GolfCourse[] = [
     yards: 6075,
     rating: 4.6,
     reviews: 40,
-    description: 'Founded in 1889, the Nuwara Eliya Golf Club is one of the oldest golf clubs in Asia, set in the heart of Sri Lanka’s tea country with a unique colonial charm.',
+    description: 'Founded in 1889, the Nuwara Eliya Golf Club is one of the oldest golf clubs in Asia, set in the heart of Sri Lanka\'s tea country with a unique colonial charm.',
     facilities: [
       { icon: 'restaurant', label: 'Restaurant' },
       { icon: 'golf-cart', label: 'Cart Service' },
@@ -73,17 +79,19 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/nuwaraeliya.jpg'),
     ],
+    openTime: '07:00',
+    closeTime: '17:00',
   },
   {
     id: 'eagles-trinco',
-    name: 'Eagles’ Golf Links',
+    name: 'Eagles\' Golf Links',
     location: 'Trincomalee',
     holes: 18,
     par: 72,
     yards: 6775,
     rating: 4.5,
     reviews: 25,
-    description: 'Eagles’ Golf Links is a picturesque course on the east coast, operated by the Sri Lanka Air Force, offering a unique golfing experience by the sea.',
+    description: 'Eagles\' Golf Links is a picturesque course on the east coast, operated by the Sri Lanka Air Force, offering a unique golfing experience by the sea.',
     facilities: [
       { icon: 'restaurant', label: 'Restaurant' },
       { icon: 'golf-cart', label: 'Cart Service' },
@@ -91,10 +99,12 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/Eagles.jpg'),
     ],
+    openTime: '06:00',
+    closeTime: '18:00',
   },
   {
     id: 'eagles-heritage',
-    name: 'Eagles’ Heritage Golf Club',
+    name: 'Eagles\' Heritage Golf Club',
     location: 'Anuradhapura',
     holes: 9,
     par: 36,
@@ -108,10 +118,12 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/anuradapura.webp'),
     ],
+    openTime: '06:30',
+    closeTime: '17:30',
   },
   {
     id: 'shangri-hambantota',
-    name: 'Shangri-La’s Hambantota Golf Resort & Spa',
+    name: 'Shangri-La\'s Hambantota Golf Resort & Spa',
     location: 'Hambantota',
     holes: 18,
     par: 70,
@@ -127,6 +139,8 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/Shangri.jpg'),
     ],
+    openTime: '06:00',
+    closeTime: '19:00',
   },
   {
     id: 'koggala',
@@ -144,6 +158,8 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/koggala.webp'),
     ],
+    openTime: '07:00',
+    closeTime: '17:30',
   },
   {
     id: 'army-diyatalawa',
@@ -161,5 +177,7 @@ export const GOLF_COURSES: GolfCourse[] = [
     images: [
       require('../assets/images/diyathsalawa.jpg'),
     ],
+    openTime: '07:00',
+    closeTime: '16:30',
   },
 ];

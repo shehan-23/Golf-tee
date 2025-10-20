@@ -331,13 +331,13 @@ export default function HomeScreen() {
               <Ionicons name="home" size={22} color={activeTab === 'home' ? '#222' : '#fff'} />
               {activeTab === 'home' && <Text style={styles.tabPillText}>Home</Text>}
             </TouchableOpacity>
-            {/* Settings Tab */}
+            {/* Shop Tab */}
             <TouchableOpacity
               style={[styles.tabPill, activeTab === 'settings' && styles.tabPillActive]}
               onPress={() => handleTabPress('settings')}
             >
-              <Ionicons name="settings" size={22} color={activeTab === 'settings' ? '#222' : '#fff'} />
-              {activeTab === 'settings' && <Text style={styles.tabPillText}>Settings</Text>}
+              <Ionicons name="storefront" size={22} color={activeTab === 'settings' ? '#222' : '#fff'} />
+              {activeTab === 'settings' && <Text style={styles.tabPillText}>Shop</Text>}
             </TouchableOpacity>
             {/* Notification Tab */}
             <TouchableOpacity

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Dimensions, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -7,6 +8,23 @@ const { width } = Dimensions.get('window');
 
 export default function FindCoursesScreen() {
   const router = useRouter();
+
+  // Function to check if a course is currently open
+  const isCourseFallsOpen = (openTime: string, closeTime: string): boolean => {
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const currentTimeInMinutes = currentHour * 60 + currentMinute;
+
+    const [openHour, openMinute] = openTime.split(':').map(Number);
+    const openTimeInMinutes = openHour * 60 + openMinute;
+
+    const [closeHour, closeMinute] = closeTime.split(':').map(Number);
+    const closeTimeInMinutes = closeHour * 60 + closeMinute;
+
+    return currentTimeInMinutes >= openTimeInMinutes && currentTimeInMinutes < closeTimeInMinutes;
+  };
+
   return (
     <View style={styles.container}>
       {/* Top green curve */}
@@ -52,7 +70,7 @@ export default function FindCoursesScreen() {
         activeOpacity={0.7}
       >
         <View style={styles.backCircle}>
-          <Text style={{ fontSize: 24, color: '#34C759', fontWeight: 'bold' }}>{'<'}</Text>
+          <Ionicons name="arrow-back" size={24} color="#34C759" />
         </View>
       </TouchableOpacity>
 
@@ -71,7 +89,22 @@ export default function FindCoursesScreen() {
                   <Image source={item.images && item.images[0] ? item.images[0] : placeholder} style={styles.image} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.location}>{item.location}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={styles.location}>{item.location}</Text>
+                      <View 
+                        style={[
+                          styles.statusDot,
+                          isCourseFallsOpen(item.openTime, item.closeTime) 
+                            ? styles.statusDotOpen 
+                            : styles.statusDotClosed
+                        ]}
+                      >
+                        <View style={[
+                          styles.statusDotInner,
+                          { backgroundColor: isCourseFallsOpen(item.openTime, item.closeTime) ? '#66BB6A' : '#F44336' }
+                        ]} />
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               )}
@@ -104,8 +137,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: 'transparent',
-    elevation: 0,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   scrollContent: {
     flexGrow: 1,
@@ -149,4 +185,38 @@ const styles = StyleSheet.create({
   image: { width: 80, height: 60, borderRadius: 10, marginRight: 12 },
   name: { fontSize: 18, fontWeight: 'bold' },
   location: { color: '#888', fontSize: 14 },
+  statusDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    marginLeft: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 4,
+  },
+  statusDotOpen: {
+    backgroundColor: '#A5D6A7',
+    borderColor: '#66BB6A',
+    shadowColor: '#4CAF50',
+  },
+  statusDotClosed: {
+    backgroundColor: '#FFCDD2',
+    borderColor: '#F44336',
+    shadowColor: '#F44336',
+  },
+  statusDotInner: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 0.5 },
+    shadowOpacity: 0.4,
+    shadowRadius: 1,
+    elevation: 2,
+  },
 });

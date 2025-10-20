@@ -52,6 +52,38 @@ export default function NotificationScreen() {
     }, [loadNotifications])
   );
 
+  const sendTestNotification = React.useCallback(async () => {
+    try {
+      setSending(true);
+      const token = await AsyncStorage.getItem('accessToken');
+      const res = await fetchWithTimeout('/api/notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: 'Test Notification',
+          message: 'This is a test notification! Your notification system is working perfectly. 🎉',
+        }),
+      });
+      const j = await res.json();
+      if (res.ok) {
+        setBanner('Test notification sent successfully!');
+        await loadNotifications();
+        setTimeout(() => setBanner(null), 2000);
+      } else {
+        setBanner(j.error || 'Failed to send notification');
+        setTimeout(() => setBanner(null), 2500);
+      }
+    } catch (e) {
+      setBanner('Network error');
+      setTimeout(() => setBanner(null), 2500);
+    } finally {
+      setSending(false);
+    }
+  }, [loadNotifications]);
+
   const sendDemoEvent = React.useCallback(async () => {
     try {
       setSending(true);
@@ -149,10 +181,16 @@ export default function NotificationScreen() {
           <View style={styles.card}>
             <View style={styles.headerRow}>
               <Text style={styles.title}>Notifications</Text>
-              <TouchableOpacity style={styles.headerAction} onPress={sendDemoEvent} disabled={sending}>
-                <Ionicons name="megaphone" size={16} color="#0F7C6D" style={{ marginRight: 6 }} />
-                <Text style={styles.headerActionText}>{sending ? 'Sending...' : 'Announce Event'}</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity style={styles.headerAction} onPress={sendTestNotification} disabled={sending}>
+                  <Ionicons name="flask" size={16} color="#0F7C6D" style={{ marginRight: 6 }} />
+                  <Text style={styles.headerActionText}>{sending ? '...' : 'Test'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.headerAction} onPress={sendDemoEvent} disabled={sending}>
+                  <Ionicons name="megaphone" size={16} color="#0F7C6D" style={{ marginRight: 6 }} />
+                  <Text style={styles.headerActionText}>{sending ? '...' : 'Event'}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
             {banner ? (
               <View style={styles.infoBanner}><Text style={styles.infoBannerText}>{banner}</Text></View>
