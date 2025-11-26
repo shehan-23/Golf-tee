@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { api } from '../constants/api';
 
 
 
@@ -43,7 +44,7 @@ function SetPasswordScreen() {
         return;
       }
 
-      const response = await fetch('http://192.168.8.120:5000/api/users/change-password', {
+  const response = await fetch(api('/api/users/change-password'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

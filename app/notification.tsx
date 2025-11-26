@@ -25,6 +25,26 @@ export default function NotificationScreen() {
   const [sending, setSending] = React.useState(false);
   const [banner, setBanner] = React.useState<string | null>(null);
 
+  const deleteNotification = React.useCallback(async (id: string) => {
+    try {
+      const token = await AsyncStorage.getItem('accessToken');
+      // Call backend to delete notification
+      const res = await fetchWithTimeout(`/api/notifications/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setNotifications(prev => prev.filter(n => n.id !== id));
+        setBanner('Removed');
+      } else {
+        setBanner('Failed to delete');
+      }
+    } catch {
+      setBanner('Network error');
+    }
+    setTimeout(() => setBanner(null), 1000);
+  }, []);
+
   const loadNotifications = React.useCallback(async () => {
     setLoading(true);
     try {
@@ -201,7 +221,7 @@ export default function NotificationScreen() {
               <Text style={styles.subtitle}>You have no notifications.</Text>
             ) : (
               <View style={{ width: '100%' }}>
-                {notifications.map((n) => {
+                {notifications.slice(-2).map((n) => {
                   // Parse special EVENT notifications: EVENT|date|location|description|ctaText|ctaUrl
                   let isEvent = false;
                   let event = { date: '', location: '', description: '', ctaText: '', ctaUrl: '' };
@@ -219,9 +239,16 @@ export default function NotificationScreen() {
 
                   return (
                     <View key={n.id} style={[styles.notificationItem, isEvent && styles.eventItem]}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                        <Ionicons name={isEvent ? 'golf' : n.read ? 'notifications-outline' : 'notifications'} size={18} color={isEvent ? '#2E7D32' : n.read ? '#888' : '#0F7C6D'} style={{ marginRight: 8 }} />
-                        <Text style={[styles.notificationTitle, isEvent && styles.eventTitle]}>{n.title}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4, justifyContent: 'space-between' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+                          <Ionicons name={isEvent ? 'golf' : n.read ? 'notifications-outline' : 'notifications'} size={18} color={isEvent ? '#2E7D32' : n.read ? '#888' : '#0F7C6D'} style={{ marginRight: 8 }} />
+                          <Text style={[styles.notificationTitle, isEvent && styles.eventTitle]} numberOfLines={1}>
+                            {n.title}
+                          </Text>
+                        </View>
+                        <TouchableOpacity onPress={() => deleteNotification(n.id)} style={styles.removeBtn} accessibilityLabel="Remove notification" hitSlop={{ top: 6, right: 6, bottom: 6, left: 6 }}>
+                          <Ionicons name="close" size={18} color="rgba(0,0,0,0.6)" />
+                        </TouchableOpacity>
                       </View>
                       {isEvent ? (
                         <View style={{ width: '100%' }}>
@@ -345,6 +372,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E0F2F1',
+  },
+  removeBtn: {
+    padding: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
   },
   notificationTitle: {
     fontSize: 14,

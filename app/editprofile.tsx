@@ -5,11 +5,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useContext, useState } from 'react';
-import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { api } from '../constants/api';
 import { COUNTRY_CODES } from '../constants/countryCodes';
+import OptimizedImage from './components/OptimizedImage';
 
-import { Image, Modal, Pressable } from 'react-native';
 import { ProfilePicContext } from '../constants/ProfilePicContext';
+const defaultPhoto = require('../assets/images/icon.png');
 
 export default function EditProfileScreen() {
   const [name, setName] = useState('');
@@ -62,13 +64,12 @@ export default function EditProfileScreen() {
   if (handicap !== '') payload.Handicap = isNaN(Number(handicap)) ? null : Number(handicap);
   if (membership !== '') payload.Membershipnumber = membership;
   if (profilePic) payload.avatar_url = profilePic;
-      const res = await fetch('http://192.168.8.120:5000/api/users/profile', {
+  const res = await fetch(api('/api/users/profile'), {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -84,7 +85,7 @@ export default function EditProfileScreen() {
           await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
         }
         alert('Profile updated successfully!');
-        router.push('/profile');
+        router.push('/');
       }
     } catch (err) {
       alert('Network error');
@@ -158,13 +159,13 @@ export default function EditProfileScreen() {
           <Text style={styles.headerText}>Edit Profile</Text>
           <View style={styles.avatarRow}>
             <Pressable style={styles.avatarCircle} onPress={handleAvatarPress}>
-              {profilePic ? (
-                <Image source={{ uri: profilePic }} style={styles.profileImage} />
+              {profilePic && typeof profilePic === 'string' && (profilePic.startsWith('http') || profilePic.startsWith('file:')) ? (
+                <OptimizedImage source={{ uri: profilePic }} placeholder={defaultPhoto} style={styles.profileImage} />
               ) : (
-                <FontAwesome name="user-circle" size={56} color="#43e97b" />
+                <OptimizedImage source={defaultPhoto} placeholder={defaultPhoto} style={styles.profileImage} />
               )}
             </Pressable>
-            <Text style={styles.nameText}>Jehan Rodrigo</Text>
+            
           </View>
           {/* Modal for profile pic actions */}
           <Modal
@@ -217,7 +218,6 @@ export default function EditProfileScreen() {
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder="New phone number"
-                placeholderTextColor="#aaa"
                 keyboardType="phone-pad"
                 value={newPhone}
                 onChangeText={setNewPhone}

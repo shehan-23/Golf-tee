@@ -31,7 +31,8 @@ export default function RootLayout() {
   return (
     <ProfilePicProvider>
       <FavoritesProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+  {/* Enable a subtle fade animation for screen transitions to reduce jank */}
+  <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
       </FavoritesProvider>
     </ProfilePicProvider>
   );

@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-export const sendEmail = async (to, subject, message) => {
+export const sendEmail = async (to, subject, message, attachments = []) => {
   try {
     console.log('📧 Preparing to send email to:', to); // add debug log
 
@@ -17,6 +17,7 @@ export const sendEmail = async (to, subject, message) => {
       to,
       subject,
       text: message,
+      attachments,
     };
 
     const info = await transporter.sendMail(mailOptions);

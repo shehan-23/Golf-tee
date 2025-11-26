@@ -1,16 +1,4 @@
-  // TEST: Check backend connectivity
-  const testBackend = async () => {
-    try {
-      const { api } = require('../constants/api');
-      const healthUrl = api('/health');
-      console.log('Health URL:', healthUrl);
-      const res = await fetch(healthUrl);
-      const data = await res.json();
-      alert('Backend health: ' + JSON.stringify(data));
-    } catch (err: any) {
-      alert('Health check failed: ' + (err?.message || String(err)));
-    }
-  };
+
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,13 +9,13 @@ import {
     Dimensions,
     KeyboardAvoidingView,
     Platform,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { fetchWithTimeout } from '../constants/api';
 
 export default function LoginScreen() {
@@ -43,6 +31,20 @@ export default function LoginScreen() {
     const sub = (require('react-native') as any).BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub?.remove?.();
   }, []);
+
+  // TEST: Check backend connectivity (kept inside component so imports remain at top)
+  const testBackend = async () => {
+    try {
+      const { api } = require('../constants/api');
+      const healthUrl = api('/health');
+      console.log('Health URL:', healthUrl);
+      const res = await fetch(healthUrl);
+      const data = await res.json();
+      alert('Backend health: ' + JSON.stringify(data));
+    } catch (err: any) {
+      alert('Health check failed: ' + (err?.message || String(err)));
+    }
+  };
 
   // ======================
   // LOGIN FUNCTION
@@ -157,12 +159,15 @@ const handleLogin = async () => {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[styles.scrollContent, { paddingBottom: 40 }]}
+          enableOnAndroid={true}
           keyboardShouldPersistTaps="handled"
+          extraScrollHeight={20}
+          enableAutomaticScroll={true}
         >
           <View style={styles.card}>
             <Text style={styles.title}>Login</Text>
@@ -255,7 +260,7 @@ const handleLogin = async () => {
               </TouchableOpacity>
             </View>
           </View>
-        </ScrollView>
+  </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </View>
   );

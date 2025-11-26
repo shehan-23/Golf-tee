@@ -86,15 +86,20 @@ export const createBooking = async (req, res) => {
       // Do not fail the booking response if notification insertion fails
     }
 
-    // Send confirmation email
+    // Send confirmation email with PDF
     try {
-      await sendEmail(
-        req.user.email,
-        'Booking Confirmation',
-        `Hi ${req.user.name || 'User'}, your booking on ${date} at ${time} for ${court.court_name} was successful!`
-      );
+      // Dynamically import the PDF generator
+      const { generateAndEmailBookingPDF } = await import('./generatePDF.js');
+      // Simulate req/res for PDF generator
+      await generateAndEmailBookingPDF({
+        params: { id: data[0].id },
+        user: req.user
+      }, {
+        json: (result) => console.log('PDF email result:', result),
+        status: (code) => ({ json: (result) => console.log('PDF email error:', code, result) })
+      });
     } catch (emailErr) {
-      console.error('❌ Email send failed:', emailErr);
+      console.error('❌ PDF Email send failed:', emailErr);
     }
 
     res.status(201).json({
@@ -116,10 +121,23 @@ export const getBookings = async (req, res) => {
     if (!req.user || !req.user.id) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-
     const user_id = req.user.id;
 
-    const { data, error } = await supabase
+    // Fetch the requesting user's role to allow admin users to view all bookings
+    const { data: userRow, error: userErr } = await supabase
+      .from('users')
+      .select('id, role')
+      .eq('id', user_id)
+      .maybeSingle();
+
+    if (userErr) {
+      console.error('Failed to fetch user role:', userErr);
+      return res.status(500).json({ error: 'Failed to verify user role' });
+    }
+
+    const isAdmin = userRow && userRow.role && String(userRow.role).toLowerCase() === 'admin';
+
+    let query = supabase
       .from('bookings')
       .select(`
         id,
@@ -132,19 +150,24 @@ export const getBookings = async (req, res) => {
         payment_status,
         court_name,
         golfcourt_id,
+        user_id,
+        users (id, name, email, phoneNumber),
         golf_courts (
           id,
           court_name
         )
       `)
-      .eq('user_id', user_id);
+      .order('date', { ascending: false });
+
+    if (!isAdmin) {
+      query = query.eq('user_id', user_id);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
 
-    res.status(200).json({
-      message: 'Bookings fetched successfully',
-      bookings: data
-    });
+    res.status(200).json({ message: 'Bookings fetched successfully', bookings: data });
   } catch (err) {
     console.error('❌ Fetch bookings failed:', err);
     res.status(400).json({ error: err.message });

@@ -1,10 +1,11 @@
 import express from 'express';
 import {
-  createGolfEventAnnouncement,
-  createNotification,
-  createNotificationForAll,
-  getUserNotifications,
-  markAsRead
+    createGolfEventAnnouncement,
+    createNotification,
+    createNotificationForAll,
+    deleteNotification,
+    getUserNotifications,
+    markAsRead,
 } from '../controllers/notificationController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
@@ -24,5 +25,8 @@ router.post('/event', protect, createGolfEventAnnouncement);
 
 // ✅ Mark a notification as read
 router.put('/:id/read', protect, markAsRead);
+
+// ✅ Delete a notification
+router.delete('/:id', protect, deleteNotification);
 
 export default router;

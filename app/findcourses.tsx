@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Dimensions, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { memo } from 'react';
+import { Dimensions, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { GOLF_COURSES } from '../constants/golfCourses';
+import OptimizedImage from './components/OptimizedImage';
 const placeholder = require('../assets/images/react-logo.png');
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
+const TOP_PADDING = Math.round(Math.min(110, Math.max(60, height * 0.11)));
 
 export default function FindCoursesScreen() {
   const router = useRouter();
@@ -78,38 +81,20 @@ export default function FindCoursesScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.scrollContent}>
+  <View style={[styles.scrollContent, { paddingTop: TOP_PADDING }]}>
           <View style={styles.card}>
             <Text style={styles.title}>Find Courses</Text>
             <FlatList
               data={GOLF_COURSES}
               keyExtractor={item => item.id}
-              renderItem={({ item }) => (
-                <TouchableOpacity style={styles.courseRow} onPress={() => router.push(`/coursedetails/${item.id}` as any)}>
-                  <Image source={item.images && item.images[0] ? item.images[0] : placeholder} style={styles.image} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Text style={styles.location}>{item.location}</Text>
-                      <View 
-                        style={[
-                          styles.statusDot,
-                          isCourseFallsOpen(item.openTime, item.closeTime) 
-                            ? styles.statusDotOpen 
-                            : styles.statusDotClosed
-                        ]}
-                      >
-                        <View style={[
-                          styles.statusDotInner,
-                          { backgroundColor: isCourseFallsOpen(item.openTime, item.closeTime) ? '#66BB6A' : '#F44336' }
-                        ]} />
-                      </View>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              )}
+              renderItem={({ item }) => <CourseRow item={item} onPress={() => router.push(`/coursedetails/${item.id}` as any)} />}
               contentContainerStyle={{ paddingVertical: 8 }}
               showsVerticalScrollIndicator={false}
+              initialNumToRender={6}
+              maxToRenderPerBatch={8}
+              windowSize={11}
+              removeClippedSubviews={true}
+              getItemLayout={(data, index) => ({ length: 84, offset: 84 * index, index })}
             />
           </View>
         </View>
@@ -118,12 +103,40 @@ export default function FindCoursesScreen() {
   );
 }
 
+const CourseRow = memo(({ item, onPress }: { item: any; onPress: () => void }) => {
+  return (
+    <TouchableOpacity style={styles.courseRow} onPress={onPress} activeOpacity={0.85}>
+      <View style={styles.courseCardBg}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
+          <OptimizedImage
+            source={item.images && item.images[0] ? item.images[0] : require('../assets/images/react-logo.png')}
+            placeholder={require('../assets/images/react-logo.png')}
+            style={styles.image}
+            resizeMode="cover"
+          />
+          <View style={styles.courseInfoCol}>
+            <Text style={styles.nameRow}>{item.name}</Text>
+            <Text style={styles.location}>{item.location}</Text>
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
 const styles = StyleSheet.create({
+    nameRow: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: '#222',
+      marginBottom: 2,
+      textAlign: 'left',
+      marginLeft: 0,
+    },
   container: {
     flex: 1,
     backgroundColor: '#F7F7F7',
   },
-
   backButton: {
     position: 'absolute',
     top: 48,
@@ -162,61 +175,42 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
-    maxHeight: '80%',
+    // maxHeight removed for better scaling
   },
   title: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#222',
-    marginBottom: 16,
+    marginBottom: 20,
     textAlign: 'center',
   },
   courseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8f8f8',
-    borderRadius: 16,
-    marginBottom: 12,
-    padding: 12,
-    elevation: 2,
-    width: width - 96,
+    marginBottom: 24,
+    width: '96%',
     alignSelf: 'center',
+    maxWidth: 400,
   },
-  image: { width: 80, height: 60, borderRadius: 10, marginRight: 12 },
-  name: { fontSize: 18, fontWeight: 'bold' },
-  location: { color: '#888', fontSize: 14 },
-  statusDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    marginLeft: 8,
+  courseCardBg: {
+    backgroundColor: '#fff',
+    borderRadius: 18,
+    padding: 14,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
     elevation: 4,
+    width: '100%',
   },
-  statusDotOpen: {
-    backgroundColor: '#A5D6A7',
-    borderColor: '#66BB6A',
-    shadowColor: '#4CAF50',
+  image: { width: 90, height: 68, borderRadius: 12, marginRight: 14, backgroundColor: '#f7f7f7', resizeMode: 'cover' },
+  courseInfoCol: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginLeft: 0,
   },
-  statusDotClosed: {
-    backgroundColor: '#FFCDD2',
-    borderColor: '#F44336',
-    shadowColor: '#F44336',
-  },
-  statusDotInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 0.5 },
-    shadowOpacity: 0.4,
-    shadowRadius: 1,
-    elevation: 2,
-  },
+  name: { fontSize: 18, fontWeight: 'bold' },
+  nameSmall: { fontSize: 15, fontWeight: 'bold', color: '#222', marginBottom: 2, textAlign: 'left' },
+  location: { color: '#888', fontSize: 14 },
+  // status dot styles removed
 });

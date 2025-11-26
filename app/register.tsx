@@ -3,7 +3,8 @@ import { Picker } from '@react-native-picker/picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 // Update the import path to the correct relative location of countryCodes.ts
 import { api, BASE_URL, fetchWithTimeout } from '../constants/api';
 import { COUNTRY_CODES } from '../constants/countryCodes';
@@ -137,7 +138,13 @@ export default function RegisterScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.scrollContent}
+          enableOnAndroid={true}
+          keyboardShouldPersistTaps="handled"
+          extraScrollHeight={20}
+          enableAutomaticScroll={true}
+        >
           <View style={styles.card}>
             <Text style={styles.title}>Sign Up</Text>
             <Text style={styles.subtitle}>Please sign up to continue.</Text>
@@ -261,7 +268,7 @@ export default function RegisterScreen() {
               <Text style={styles.googleButtonText}>Continue with Google</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
+  </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </View>
   );

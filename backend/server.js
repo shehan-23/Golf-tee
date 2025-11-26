@@ -1,6 +1,7 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import adminBookingRoutes from './routes/adminBookingRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
 import courtRoutes from './routes/courtRoutes.js';
@@ -8,15 +9,8 @@ import favoriteRoutes from './routes/favoriteRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 
-
-
-
-
 dotenv.config();
 const app = express();
-
-
-
 
 app.use(cors());
 app.use(express.json());
@@ -50,7 +44,6 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, time: new Date().toISOString() });
 });
 
-
 // User routes
 app.use('/api/users', userRoutes);
 // Also support legacy/alternate prefix for clients expecting /user
@@ -63,8 +56,7 @@ app.use('/auth', authRoutes); // ✅ '/auth/request-otp' will now work
 app.use('/api/notifications', notificationRoutes);
 // Legacy alias (if some clients call /notifications)
 app.use('/notifications', notificationRoutes);
-
-
+app.use('/api/bookings/admin', adminBookingRoutes);
 
 const PORT = process.env.PORT || 5000;
 console.log('Hello from backend');

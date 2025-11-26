@@ -4,10 +4,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useContext, useEffect, useState } from 'react';
-import { Animated, FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { memo, useContext, useEffect, useState } from 'react';
+import { Animated, Dimensions, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { api } from '../constants/api';
 import { ProfilePicContext } from '../constants/ProfilePicContext';
+import OptimizedImage from './components/OptimizedImage';
 // import { GOLF_COURSES } from '../constants/golfCourses';
 
 export default function HomeScreen() {
@@ -58,7 +60,7 @@ export default function HomeScreen() {
   const fetchCourts = async () => {
     setLoadingWeather(true);
     try {
-      const res = await fetch('http://192.168.8.120:5000/api/courts');
+  const res = await fetch(api('/api/courts'));
       const data = await res.json();
       if (res.ok && data.courts) {
         setCourseWeather(
@@ -133,7 +135,7 @@ export default function HomeScreen() {
             const token = await AsyncStorage.getItem('accessToken');
             if (token) {
               try {
-                const res = await fetch('http://192.168.8.120:5000/api/users/profile', {
+                const res = await fetch(api('/api/users/profile'), {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 const j = await res.json();
@@ -184,11 +186,20 @@ export default function HomeScreen() {
     }
   };
 
+  const { height, width } = Dimensions.get('window');
+  // Standard top padding for mobile apps
+  const TOP_PADDING = 12;
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={{ flex: 1 }}>
-        <ScrollView 
-          contentContainerStyle={{ paddingBottom: 120 }} 
+        <ScrollView
+          contentContainerStyle={{
+            paddingBottom: 0,
+            paddingTop: 0,
+            paddingHorizontal: 0,
+            minHeight: height - 80,
+          }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -218,11 +229,7 @@ export default function HomeScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={styles.profilePhotoCircle}>
-                    {profilePic ? (
-                      <Image source={{ uri: profilePic }} style={styles.profilePhoto} />
-                    ) : (
-                      <Ionicons name="person" size={48} color="#0F7C6D" />
-                    )}
+                    <ProfilePhoto uri={profilePic} style={styles.profilePhoto} />
                   </View>
                 </TouchableOpacity>
               <View style={styles.headerTextContainer}>
@@ -241,19 +248,8 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* Welcome banner under search bar */}
-          {welcome ? (
-            <View style={styles.welcomeWrapper}>
-              <Animated.View style={{ opacity: welcomeOpacity, transform: [{ translateY: welcomeTranslate }] }}>
-                <LinearGradient colors={["#B9F6CA", "#69F0AE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.welcomePill}>
-                  <Ionicons name="sparkles" size={18} color="#0F7C6D" style={{ marginRight: 6 }} />
-                  <Text style={styles.welcomeText}>{welcome}</Text>
-                </LinearGradient>
-              </Animated.View>
-            </View>
-          ) : null}
 
-          {/* Main Buttons */}
+          {/* Main Buttons - moved to top under search bar */}
           <View style={styles.buttonGrid}>
             <TouchableOpacity style={styles.button} onPress={() => router.push('/bookingstep1')}>
               <MaterialIcons name="golf-course" size={48} color="#4CAF50" />
@@ -276,6 +272,17 @@ export default function HomeScreen() {
               <Text style={styles.buttonText}>Map</Text>
             </TouchableOpacity>
           </View>
+          {/* Welcome banner under buttons */}
+          {welcome ? (
+            <View style={styles.welcomeWrapper}>
+              <Animated.View style={{ opacity: welcomeOpacity, transform: [{ translateY: welcomeTranslate }] }}>
+                <LinearGradient colors={["#B9F6CA", "#69F0AE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.welcomePill}>
+                  <Ionicons name="sparkles" size={18} color="#0F7C6D" style={{ marginRight: 6 }} />
+                  <Text style={styles.welcomeText}>{welcome}</Text>
+                </LinearGradient>
+              </Animated.View>
+            </View>
+          ) : null}
           {/* Spacer */}
           <View style={styles.spacer} />
 
@@ -293,22 +300,15 @@ export default function HomeScreen() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingHorizontal: 2 }}
-                renderItem={({ item }) => (
-                  <View style={[styles.weatherSlideCard, { backgroundColor: item.color, alignItems: 'center', justifyContent: 'center' }]}> 
-                    <TouchableOpacity activeOpacity={0.9} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                      <Image source={item.image} style={styles.weatherSlideImg} />
-                      <Text style={styles.weatherSlideTitle}>{item.name}</Text>
-                      <Text style={styles.weatherSlideSubtitle}>{item.location}</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-                        <Text style={styles.weatherSlideTemp}>{item.temp}</Text>
-                        <Text style={styles.weatherSlideCondition}>{item.condition}</Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                renderItem={({ item }) => <WeatherCard item={item} />}
                 snapToAlignment="center"
                 decelerationRate={0.95}
                 pagingEnabled
+                initialNumToRender={3}
+                maxToRenderPerBatch={4}
+                windowSize={5}
+                removeClippedSubviews={true}
+                getItemLayout={(data, index) => ({ length: 220, offset: 220 * index, index })}
               />
             )}
           </View>
@@ -365,6 +365,12 @@ export default function HomeScreen() {
   );
 }
 
+// Small memoized components
+const ProfilePhoto = memo(function _ProfilePhoto({ uri, style }: { uri?: string | null; style?: any }) {
+  const source = uri ? { uri } : require('../assets/images/icon.png');
+  return <OptimizedImage source={source} placeholder={require('../assets/images/icon.png')} style={style} />;
+});
+
 const styles = StyleSheet.create({
   weatherHeader: {
     fontSize: 20,
@@ -375,49 +381,54 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   weatherSlideCard: {
-    width: 200,
+    width: 240,
     height: 220,
     borderRadius: 24,
-    marginHorizontal: 10,
+    marginHorizontal: 12,
     padding: 18,
-    alignItems: 'flex-start',
-    justifyContent: 'flex-start',
-    elevation: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    backgroundColor: '#E0F7FA',
   },
   weatherSlideImg: {
-    width: 110,
+    width: 120,
     height: 100,
     resizeMode: 'contain',
-      marginBottom: 4,
-      marginTop: 4,
+    marginBottom: 8,
+    marginTop: 8,
     alignSelf: 'center',
-    alignItems: 'center', 
+    alignItems: 'center',
   },
   weatherSlideTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#222',
-    marginBottom: 2,
+    marginBottom: 4,
+    textAlign: 'center',
   },
   weatherSlideSubtitle: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#555',
-    marginBottom: 2,
+    marginBottom: 6,
+    textAlign: 'center',
   },
   weatherSlideTemp: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#222',
     marginRight: 8,
+    textAlign: 'center',
   },
   weatherSlideCondition: {
-    fontSize: 15,
-    color: '#0F7C6D',
+    fontSize: 16,
+    color: '#009688',
     fontWeight: 'bold',
+    textAlign: 'center',
   },
   weatherGolfImg: {
     width: 100,
@@ -487,8 +498,8 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     alignItems: 'center',
     width: '100%',
-    marginBottom: 60,
-    marginTop: -55,
+    marginBottom: 24,
+    marginTop: -16,
     height: 56,
   },
   searchBar: {
@@ -532,31 +543,52 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   buttonGrid: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     marginBottom: 24,
+    marginTop: 16,
+    gap: 0,
+    paddingHorizontal: 8,
   },
   button: {
     width: '47%',
+    aspectRatio: 1.2,
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderRadius: 18,
     alignItems: 'center',
-    padding: 16,
-    marginBottom: 16,
-    elevation: 3,
-    marginTop: 8,
+    justifyContent: 'center',
+    paddingVertical: 18,
+    marginBottom: 18,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.10,
+    shadowRadius: 8,
+    marginTop: 0,
   },
   mapButton: {
     width: '100%',
+    aspectRatio: 4.5/1.2,
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderRadius: 18,
     alignItems: 'center',
-    padding: 16,
-    marginBottom: 16,
-    elevation: 3,
-    marginTop: 8,
+    justifyContent: 'center',
+    paddingVertical: 18,
+    marginBottom: 18,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.10,
+    shadowRadius: 8,
+    marginTop: 0,
     alignSelf: 'center',
   },
-  buttonText: { marginTop: 8, color: '#4CAF50', fontWeight: 'bold', fontSize: 16 },
+  buttonText: {
+    marginTop: 8,
+    color: '#4CAF50',
+    fontWeight: 'bold',
+    fontSize: 18,
+    textAlign: 'center',
+  },
   spacer: { flex: 1 },
   headerWrapper: {
     position: 'relative',
@@ -668,3 +700,24 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
 });
+
+const WeatherCard = memo(({ item }: { item: any }) => (
+  <View style={[styles.weatherSlideCard, { backgroundColor: item.color }]}> 
+    <TouchableOpacity activeOpacity={0.9} style={{ flex: 1 }}>
+      {/* Name at top */}
+      <View style={{ alignItems: 'center', marginBottom: 4 }}>
+        <Text style={styles.weatherSlideTitle}>{item.name}</Text>
+        <Text style={styles.weatherSlideSubtitle}>{item.location}</Text>
+      </View>
+      {/* Centered image */}
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <OptimizedImage source={item.image} placeholder={require('../assets/images/golf.png')} style={styles.weatherSlideImg} resizeMode="contain" />
+      </View>
+      {/* Temp/Condition at bottom */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 8, marginBottom: 0 }}>
+        <Text style={styles.weatherSlideTemp}>{item.temp}</Text>
+        <Text style={styles.weatherSlideCondition}>{item.condition}</Text>
+      </View>
+    </TouchableOpacity>
+  </View>
+));

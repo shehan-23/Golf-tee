@@ -3,8 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useContext } from 'react';
-import { Dimensions, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { api } from '../constants/api';
 import { ProfilePicContext } from '../constants/ProfilePicContext';
+import OptimizedImage from './components/OptimizedImage';
 
 const { width } = Dimensions.get('window');
 
@@ -26,7 +28,7 @@ export default function ProfileScreen() {
         const token = await AsyncStorage.getItem('accessToken');
         if (token) {
           try {
-            const res = await fetch('http://192.168.8.120:5000/api/users/profile', {
+            const res = await fetch(api('/api/users/profile'), {
               headers: { Authorization: `Bearer ${token}` },
             });
             const j = await res.json();
@@ -79,7 +81,7 @@ export default function ProfileScreen() {
         alert('User ID not found.');
         return;
       }
-      const res = await fetch(`http://192.168.8.120:5000/api/users/${userId}`, {
+          const res = await fetch(api(`/api/users/${userId}`), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -158,10 +160,7 @@ export default function ProfileScreen() {
             {/* Profile photo */}
             <View style={styles.profilePhotoWrapper}>
               <View style={styles.profilePhotoCircle}>
-                <Image
-                  source={profilePic ? { uri: profilePic } : defaultPhoto}
-                  style={styles.profilePhoto}
-                />
+                <ProfilePhoto uri={profilePic} fallback={defaultPhoto} style={styles.profilePhoto} />
               </View>
               {/* Edit icon */}
               <TouchableOpacity
@@ -318,3 +317,11 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
 });
+
+// Memoized profile photo component
+type ProfilePhotoProps = { uri?: string | null; fallback: any; style?: any };
+const ProfilePhoto = React.memo(function _ProfilePhoto({ uri, fallback, style }: ProfilePhotoProps) {
+  const source = uri ? { uri } : fallback;
+  return <OptimizedImage source={source} placeholder={fallback} style={style} />;
+});
+

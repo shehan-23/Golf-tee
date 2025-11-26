@@ -1,9 +1,10 @@
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Dimensions, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFavorites } from '../../constants/FavoritesContext';
 import { GOLF_COURSES } from '../../constants/golfCourses';
+import OptimizedImage from '../components/OptimizedImage';
 const placeholder = require('../../assets/images/react-logo.png');
 const { width } = Dimensions.get('window');
 
@@ -68,7 +69,7 @@ export default function CourseDetailsScreen() {
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.card}>
-            <Image source={course.images && course.images[0] ? course.images[0] : placeholder} style={styles.headerImage} />
+            <OptimizedImage source={course.images && course.images[0] ? course.images[0] : placeholder} placeholder={placeholder} style={styles.headerImage} />
             <Text style={styles.title}>{course.name}</Text>
             <Text style={styles.subtitle}>{course.location}</Text>
             <Text style={styles.meta}>{course.holes} holes / Par {course.par} / {course.yards} yards</Text>
@@ -100,9 +101,9 @@ export default function CourseDetailsScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                 {course.images && course.images.length > 0
                   ? course.images.map((img, idx) => (
-                      <Image key={idx} source={img ? img : placeholder} style={styles.photo} />
+                      <PhotoItem key={idx} source={img ? img : placeholder} placeholder={placeholder} />
                     ))
-                  : <Image source={placeholder} style={styles.photo} />
+                  : <PhotoItem source={placeholder} placeholder={placeholder} />
                 }
               </ScrollView>
             </View>
@@ -178,30 +179,37 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 6,
   },
-  headerImage: { width: '100%', height: 180, borderRadius: 16, marginBottom: 12, resizeMode: 'cover' },
+  headerImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: 20,
+    marginBottom: 16,
+    resizeMode: 'cover',
+    backgroundColor: '#f7f7f7',
+  },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: 'bold',
     color: '#222',
-    marginBottom: 4,
+    marginBottom: 2,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: '#888',
     fontWeight: 'bold',
-    marginBottom: 4,
+    marginBottom: 2,
     textAlign: 'center',
   },
   meta: {
     color: '#00994d',
     fontSize: 13,
-    marginBottom: 8,
+    marginBottom: 10,
     textAlign: 'center',
   },
   ratingRow: {
@@ -209,19 +217,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 8,
-    marginBottom: 8,
+    borderRadius: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+    marginBottom: 10,
     elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
   ratingText: { fontWeight: 'bold', fontSize: 16, marginLeft: 8 },
-  section: { width: '100%', marginVertical: 10 },
-  sectionTitle: { fontWeight: 'bold', fontSize: 16, marginBottom: 4 },
-  sectionText: { color: '#222', fontSize: 14 },
+  section: { width: '100%', marginVertical: 12 },
+  sectionTitle: { fontWeight: 'bold', fontSize: 15, marginBottom: 4 },
+  sectionText: { color: '#222', fontSize: 14, lineHeight: 20 },
   facility: { flexDirection: 'row', alignItems: 'center', marginRight: 18, marginBottom: 8 },
-  photo: { width: 120, height: 80, borderRadius: 10, marginRight: 10 },
+  photo: { width: 120, height: 80, borderRadius: 12, marginRight: 10, backgroundColor: '#f7f7f7' },
   buttonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 24 },
   bookButton: { backgroundColor: '#00994d', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 32, marginRight: 16 },
   bookButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 18 },
   favButton: { backgroundColor: '#fff', borderRadius: 16, padding: 8, borderWidth: 1, borderColor: '#43e97b' },
 });
+
+// memoized gallery photo
+import React from 'react';
+type PhotoItemProps = { source: any; placeholder: any };
+const PhotoItem = React.memo(function _PhotoItem({ source, placeholder }: PhotoItemProps) {
+  return <OptimizedImage source={source} placeholder={placeholder} style={styles.photo} />;
+});
+

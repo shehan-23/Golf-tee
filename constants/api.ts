@@ -2,13 +2,15 @@
 // Prefer an environment override if provided (Expo: EXPO_PUBLIC_API_URL)
 const ENV_URL = process.env.EXPO_PUBLIC_API_URL;
 
-// Sensible defaults by platform
-// - Android emulator maps host to 10.0.2.2
-// - iOS simulator can use localhost
-// - For physical devices, set EXPO_PUBLIC_API_URL to your LAN IP: http://<your-ip>:5000
-const DEFAULT_URL = 'http://192.168.8.120:5000';
+// Default to localhost for local development. For emulators or physical devices
+// set `EXPO_PUBLIC_API_URL` in your environment to the correct host:
+// - Android emulator (AVD): http://10.0.2.2:5000
+// - iOS simulator / desktop: http://localhost:5000
+// - Physical device: http://<YOUR_PC_IP>:5000
+const DEFAULT_URL = 'https://indecisively-unarboured-kiara.ngrok-free.dev';
 
-export const BASE_URL = ENV_URL || DEFAULT_URL!;
+
+export const BASE_URL = ENV_URL || DEFAULT_URL;
 
 // Helper to build URLs
 export const api = (path: string) => `${BASE_URL}${path.startsWith('/') ? path : '/' + path}`;

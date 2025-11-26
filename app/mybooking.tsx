@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Dimensions, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { api } from '../constants/api';
+import OptimizedImage from './components/OptimizedImage';
 
 interface Booking {
   id: string;
@@ -38,7 +40,7 @@ export default function MyBookingScreen() {
           setLoading(false);
           return;
         }
-  const res = await fetch('http://192.168.8.120:5000/api/bookings', {
+  const res = await fetch(api('/api/bookings'), {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -118,66 +120,40 @@ export default function MyBookingScreen() {
             <Text style={{ color: '#222', marginTop: 32 }}>No bookings found.</Text>
           ) : (
             bookings.map((booking) => (
-              <View style={styles.ticketCard} key={booking.id}>
-                <View style={styles.clubRow}>
-                  <Image
-                    source={require('../assets/images/rcgl.webp')}
-                    style={styles.clubImage}
-                  />
-                  <View>
-                    <Text style={styles.clubName}>{booking.court_name || 'Golf Club'}</Text>
-                    <Text style={styles.clubLocation}>{booking.golf_courts?.court_name || ''}</Text>
-                  </View>
-                </View>
-                <View style={styles.infoRow}>
-                  <View style={styles.infoCol}><Text style={styles.infoLabel}>Date:</Text><Text style={styles.infoValue}>{booking.date}</Text></View>
-                  <View style={styles.infoCol}><Text style={styles.infoLabel}>Check-In:</Text><Text style={styles.infoValue}>{booking.time}</Text></View>
-                  <View style={styles.infoCol}><Text style={styles.infoLabel}>Duration:</Text><Text style={styles.infoValue}>{booking.duration_minutes} min</Text></View>
-                </View>
-                <View style={styles.infoRow}>
-                  <View style={styles.infoCol}><Text style={styles.infoLabel}>No. of Players:</Text><Text style={styles.infoValue}>{booking.players_count}</Text></View>
-                  <View style={styles.infoCol}><Text style={styles.infoLabel}>No. of Non Players:</Text><Text style={styles.infoValue}>{booking.non_players_count}</Text></View>
-                </View>
-                <View style={styles.dashedRow}>
-                  <Ionicons name="cut" size={18} color="#43e97b" style={{ marginLeft: 8 }} />
-                  <View style={styles.dashedLine} />
-                </View>
-                <TouchableOpacity
-                  style={styles.cancelButton}
-                  onPress={async () => {
-                    if (!booking.id) return;
-                    setLoading(true);
-                    setError(null);
-                    try {
-                      const token = await AsyncStorage.getItem('accessToken');
-                      if (!token) {
-                        setError('You must be logged in to cancel bookings.');
-                        setLoading(false);
-                        return;
-                      }
-                      const res = await fetch(`http://192.168.8.120:5000/api/bookings/cancel/${booking.id}`,
-                        {
-                          method: 'DELETE',
-                          headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json',
-                          },
-                        });
-                      const data = await res.json();
-                      if (!res.ok) {
-                        setError(data.error || 'Failed to cancel booking');
-                      } else {
-                        setBookings(prev => prev.filter(b => b.id !== booking.id));
-                      }
-                    } catch (err) {
-                      setError('Network error');
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                onCancel={async (id: string) => {
+                  if (!id) return;
+                  setLoading(true);
+                  setError(null);
+                  try {
+                    const token = await AsyncStorage.getItem('accessToken');
+                    if (!token) {
+                      setError('You must be logged in to cancel bookings.');
+                      setLoading(false);
+                      return;
                     }
-                    setLoading(false);
-                  }}
-                >
-                  <Text style={styles.cancelText}>Cancel Booking</Text>
-                </TouchableOpacity>
-              </View>
+                    const res = await fetch(api(`/api/bookings/cancel/${id}`),
+                      {
+                        method: 'DELETE',
+                        headers: {
+                          'Authorization': `Bearer ${token}`,
+                          'Content-Type': 'application/json',
+                        },
+                      });
+                    const data = await res.json();
+                    if (!res.ok) {
+                      setError(data.error || 'Failed to cancel booking');
+                    } else {
+                      setBookings(prev => prev.filter(b => b.id !== id));
+                    }
+                  } catch (err) {
+                    setError('Network error');
+                  }
+                  setLoading(false);
+                }}
+              />
             ))
           )}
         </View>
@@ -302,3 +278,45 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+
+// Memoized booking card to reduce re-renders
+type BookingCardProps = {
+  booking: Booking;
+  onCancel: (id: string) => Promise<void> | void;
+};
+
+const BookingCard = React.memo(function _BookingCard({ booking, onCancel }: BookingCardProps) {
+  const handleCancel = useCallback(() => {
+    if (!booking.id) return;
+    onCancel(booking.id);
+  }, [booking.id, onCancel]);
+
+  return (
+    <View style={styles.ticketCard} key={booking.id}>
+      <View style={styles.clubRow}>
+        <OptimizedImage source={require('../assets/images/rcgl.webp')} style={styles.clubImage} />
+        <View>
+          <Text style={styles.clubName}>{booking.court_name || 'Golf Club'}</Text>
+          <Text style={styles.clubLocation}>{booking.golf_courts?.court_name || ''}</Text>
+        </View>
+      </View>
+      <View style={styles.infoRow}>
+        <View style={styles.infoCol}><Text style={styles.infoLabel}>Date:</Text><Text style={styles.infoValue}>{booking.date}</Text></View>
+        <View style={styles.infoCol}><Text style={styles.infoLabel}>Check-In:</Text><Text style={styles.infoValue}>{booking.time}</Text></View>
+        <View style={styles.infoCol}><Text style={styles.infoLabel}>Duration:</Text><Text style={styles.infoValue}>{booking.duration_minutes} min</Text></View>
+      </View>
+      <View style={styles.infoRow}>
+        <View style={styles.infoCol}><Text style={styles.infoLabel}>No. of Players:</Text><Text style={styles.infoValue}>{booking.players_count}</Text></View>
+        <View style={styles.infoCol}><Text style={styles.infoLabel}>No. of Non Players:</Text><Text style={styles.infoValue}>{booking.non_players_count}</Text></View>
+      </View>
+      <View style={styles.dashedRow}>
+        <Ionicons name="cut" size={18} color="#43e97b" style={{ marginLeft: 8 }} />
+        <View style={styles.dashedLine} />
+      </View>
+      <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+        <Text style={styles.cancelText}>Cancel Booking</Text>
+      </TouchableOpacity>
+    </View>
+  );
+});
+

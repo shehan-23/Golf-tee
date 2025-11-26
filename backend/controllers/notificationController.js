@@ -163,3 +163,31 @@ export const createGolfEventAnnouncement = async (req, res) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+// 🗑️ Delete a notification
+export const deleteNotification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user && req.user.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const { data, error } = await supabase
+      .from('notifications')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Notification not found' });
+
+    res.json({ message: 'Notification deleted', id });
+  } catch (err) {
+    console.error('Error deleting notification:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
